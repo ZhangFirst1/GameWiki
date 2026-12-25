@@ -1,0 +1,319 @@
+:root:has(.wiki-page) { color-scheme: dark; background: #101015; }
+
+.wiki-page {
+  --wiki-bg: #101015;
+  --wiki-panel: #18181f;
+  --wiki-line: #30303b;
+  --wiki-text: #f0eef5;
+  --wiki-muted: #a7a4b5;
+  --wiki-purple: #af95ff;
+  color: var(--wiki-text);
+  min-height: 100dvh;
+  padding: clamp(0.7rem, 2vw, 1.65rem);
+  box-sizing: border-box;
+  background: radial-gradient(ellipse at 70% 0%, #272039 0%, var(--wiki-bg) 55%);
+}
+
+.wiki-page *, .wiki-page *::before, .wiki-page *::after { box-sizing: border-box; }
+.wiki-page button { color: inherit; background: transparent; border: 0; }
+.wiki-page button:focus-visible, .wiki-page a:focus-visible { outline: 2px solid var(--wiki-purple); outline-offset: 3px; }
+.wiki-page svg { width: 1.15rem; height: 1.15rem; flex: none; }
+
+.wiki-shell {
+  display: grid;
+  grid-template: auto minmax(0, 1fr) / clamp(14rem, 25vw, 18rem) minmax(0, 1fr);
+  max-width: 77rem;
+  min-height: 30rem;
+  height: min(59rem, calc(100dvh - clamp(1.4rem, 4vw, 3.3rem)));
+  margin: 0 auto;
+  border: 1px solid var(--wiki-line);
+  border-radius: 1.1rem;
+  overflow: hidden;
+  background: var(--wiki-panel);
+  box-shadow: 0 1.2rem 5rem #0005;
+}
+
+.wiki-topbar {
+  grid-column: 1 / -1;
+  min-height: 4.35rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.75rem 1.4rem;
+  border-bottom: 1px solid var(--wiki-line);
+  background: #14141a;
+}
+
+.wiki-brand, .wiki-top-actions, .wiki-manage-link, .wiki-sidebar-heading {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+}
+.wiki-brand { font-size: clamp(1rem, 2.4vw, 1.45rem); font-weight: 720; letter-spacing: -0.035em; }
+.wiki-brand strong { color: #ceb9ff; font-weight: inherit; }
+.wiki-logo, .wiki-bot-icon {
+  display: grid;
+  place-items: center;
+  color: var(--wiki-purple);
+  background: #2b2243;
+  border: 1px solid #473765;
+  border-radius: 0.65rem;
+  width: 2.3rem;
+  height: 2.3rem;
+  flex: none;
+}
+.wiki-preview-tag {
+  color: var(--wiki-muted);
+  border: 1px solid var(--wiki-line);
+  padding: 0.12rem 0.45rem;
+  border-radius: 1rem;
+  font-size: 0.67rem;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+.wiki-manage-link {
+  color: var(--wiki-muted);
+  text-decoration: none;
+  font-size: 0.84rem;
+  white-space: nowrap;
+}
+.wiki-manage-link:hover { color: var(--wiki-text); }
+.wiki-manage-link svg { width: 0.85rem; }
+
+.wiki-sidebar {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+  background: #141419;
+  border-right: 1px solid var(--wiki-line);
+  padding: 1.25rem 0.9rem;
+}
+.wiki-sidebar-heading { padding-inline: 0.45rem; }
+.wiki-sidebar-heading svg { color: var(--wiki-purple); }
+.wiki-sidebar-heading h2 { font-size: 1rem; }
+.wiki-sidebar-caption { margin: 0.4rem 0.45rem 1.05rem; color: var(--wiki-muted); font-size: 0.76rem; }
+.wiki-folders, .wiki-chat-scroll { scrollbar-width: thin; scrollbar-color: #514762 transparent; }
+.wiki-folders { flex: 1; min-height: 2rem; overflow: auto; }
+.wiki-folder + .wiki-folder { margin-top: 0.25rem; }
+.wiki-folder-button, .wiki-upload-button {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  width: 100%;
+  text-align: left;
+  font-size: 0.88rem;
+}
+.wiki-folder-button { font-weight: 650; padding: 0.55rem 0.45rem; }
+.wiki-folder-button span { min-width: 0; overflow-wrap: anywhere; }
+.wiki-folder-button > svg:first-child { color: #e7aa65; }
+.wiki-folder-button > svg:last-child { margin-left: auto; width: 0.85rem; color: var(--wiki-muted); }
+.wiki-folder-button[aria-expanded="true"] > svg:last-child { transform: rotate(90deg); }
+.wiki-page .wiki-folder-button:hover { background: #262432; }
+.wiki-page .wiki-folder-button[aria-expanded="true"] { background: #2c233f; color: #eee5ff; }
+.wiki-library-detail {
+  margin: 0.25rem 0 0.5rem 1rem;
+  padding: 0.15rem 0.6rem;
+  border-left: 1px solid var(--wiki-line);
+  color: var(--wiki-muted);
+  font-size: 0.77rem;
+  overflow-wrap: anywhere;
+}
+.wiki-library-detail p, .wiki-sidebar-state p { margin: 0 0 0.4rem; }
+.wiki-library-detail p:last-child { margin-bottom: 0; }
+.wiki-document-message { margin: 0.3rem 0; color: var(--wiki-muted); font-size: 0.81rem; }
+.wiki-document-list { list-style: none; margin: 0.3rem 0 0; padding: 0; }
+.wiki-document-list li { display: flex; align-items: flex-start; gap: 0.4rem; padding: 0.25rem 0; overflow-wrap: anywhere; }
+.wiki-document-list svg { width: 0.9rem; height: 0.9rem; margin-top: 0.15rem; color: var(--wiki-purple); }
+.wiki-document-list span { min-width: 0; }
+.wiki-document-list small { display: block; color: var(--wiki-muted); }
+.wiki-sidebar-state { margin: 0.35rem 0.45rem; color: var(--wiki-muted); font-size: 0.81rem; }
+.wiki-page .wiki-sidebar-action {
+  display: inline-block;
+  padding: 0.25rem 0.45rem;
+  border: 1px solid #504466;
+  border-radius: 0.42rem;
+  color: #d7c6f9;
+  text-decoration: none;
+}
+.wiki-page .wiki-sidebar-action:hover { background: #2c233f; }
+.wiki-page .wiki-upload-button {
+  flex: none;
+  margin-top: 1.05rem;
+  padding: 0.62rem 0.7rem;
+  border: 1px dashed #504466;
+  border-radius: 0.6rem;
+  color: #d7c6f9;
+}
+.wiki-page .wiki-upload-button:hover { background: #2c233f; }
+
+.wiki-chat {
+  display: flex;
+  flex-direction: column;
+  max-width: none;
+  width: 100%;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  background: linear-gradient(165deg, #1d1c26, #191920 65%);
+}
+.wiki-chat-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.7rem;
+  padding: 1rem clamp(1rem, 3vw, 2rem);
+  border-bottom: 1px solid var(--wiki-line);
+}
+.wiki-kicker { color: var(--wiki-purple); margin: 0 0 0.2rem; font-size: 0.65rem; letter-spacing: 0.14em; }
+.wiki-chat h1 { font-size: clamp(1.2rem, 2.4vw, 1.6rem); }
+.wiki-demo-badge {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  color: #a6e2c6;
+  background: #20352f;
+  border-radius: 2rem;
+  padding: 0.28rem 0.62rem;
+  font-size: 0.75rem;
+  white-space: nowrap;
+}
+.wiki-demo-badge span { width: 0.38rem; height: 0.38rem; border-radius: 50%; background: #62cba0; }
+.wiki-chat-scroll { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; }
+.wiki-thread { max-width: 52rem; margin-inline: auto; padding: 1.15rem clamp(1rem, 3vw, 2rem); }
+.wiki-user-message {
+  width: fit-content;
+  max-width: 90%;
+  margin: 0 0 1.2rem auto;
+  padding: 0.7rem 0.9rem;
+  border: 1px solid #45365d;
+  background: #2d243e;
+  border-radius: 0.8rem 0.8rem 0.25rem 0.8rem;
+  font-size: 0.91rem;
+}
+.wiki-reply-heading { display: flex; align-items: center; gap: 0.55rem; margin-bottom: 0.65rem; }
+.wiki-reply-heading h2 { font-size: 1rem; }
+.wiki-reply-heading > span:last-child { color: var(--wiki-muted); font-size: 0.72rem; }
+.wiki-bot-icon { width: 1.8rem; height: 1.8rem; border-radius: 0.5rem; }
+.wiki-bot-icon svg { width: 1rem; }
+.wiki-demo-steps {
+  list-style: none;
+  margin: 0 0 0.85rem;
+  padding: 0.6rem 0.8rem;
+  border: 1px solid var(--wiki-line);
+  border-radius: 0.65rem;
+  color: #d9d7e3;
+  background: #22222b;
+}
+.wiki-demo-steps li { display: flex; align-items: center; gap: 0.55rem; padding-block: 0.14rem; font-size: 0.82rem; }
+.wiki-demo-steps svg { width: 0.98rem; color: #73d5ad; }
+.wiki-cover { margin: 0 0 0.75rem; position: relative; overflow: hidden; border-radius: 0.75rem; border: 1px solid #48424c; }
+.wiki-cover img { display: block; width: 100%; height: auto; }
+.wiki-cover figcaption {
+  position: absolute;
+  left: 0.68rem;
+  bottom: 0.65rem;
+  padding: 0.22rem 0.55rem;
+  border: 1px solid #fff4;
+  border-radius: 1rem;
+  background: #17141de8;
+  font-size: 0.69rem;
+}
+.wiki-reply h3 { font-size: 1.12rem; }
+.wiki-reply h3 span { color: #c2bacd; font-weight: 500; }
+.wiki-answer { margin: 0.4rem 0 0.7rem; font-size: 0.88rem; color: #dad7e5; }
+.wiki-citations { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+.wiki-citations span { display: flex; align-items: center; gap: 0.3rem; padding: 0.17rem 0.5rem; border-radius: 1rem; background: #2c2b36; color: #d7d2e3; font-size: 0.72rem; }
+.wiki-citations svg { width: 0.75rem; height: 0.75rem; }
+
+.wiki-composer-area { padding: 0.6rem clamp(1rem, 3vw, 2rem); border-top: 1px solid var(--wiki-line); background: #1a1922; }
+.wiki-composer-context, .wiki-composer-note { max-width: 48rem; margin: 0.24rem auto; color: var(--wiki-muted); font-size: 0.73rem; }
+.wiki-composer-context { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.wiki-composer {
+  max-width: 48rem;
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  margin: 0 auto;
+  padding: 0.28rem 0.38rem;
+  border: 1px solid #494052;
+  background: #23212d;
+  border-radius: 0.72rem;
+}
+.wiki-composer:focus-within { border-color: var(--wiki-purple); }
+.wiki-composer input { flex: 1; border: 0; padding: 0.5rem; outline: none; background: transparent; color: var(--wiki-text); font-size: 0.88rem; }
+.wiki-composer input::placeholder { color: var(--wiki-muted); }
+.wiki-page .wiki-icon-button, .wiki-page .wiki-send {
+  display: inline-grid;
+  place-items: center;
+  width: 2.12rem;
+  height: 2.12rem;
+  padding: 0;
+  color: var(--wiki-muted);
+  border-radius: 0.55rem;
+}
+.wiki-page .wiki-icon-button:hover { background: #333042; color: var(--wiki-text); }
+.wiki-page .wiki-send { color: #171120; background: var(--wiki-purple); }
+.wiki-page .wiki-send:disabled { opacity: 0.5; }
+.wiki-page .wiki-mobile-toggle { display: none; }
+
+.wiki-upload-dialog {
+  width: min(25rem, calc(100vw - 2rem));
+  padding: 1.2rem;
+  border-radius: 0.9rem;
+  border: 1px solid #4e425e;
+  background: #24212e;
+  color: var(--wiki-text);
+}
+.wiki-upload-dialog::backdrop { background: #07060cc7; }
+.wiki-upload-dialog form { display: grid; gap: 0.8rem; margin: 0; }
+.wiki-upload-dialog header { display: flex; justify-content: space-between; align-items: center; }
+.wiki-upload-dialog h2 { font-size: 1.1rem; }
+.wiki-upload-dialog p { color: var(--wiki-muted); margin: 0; font-size: 0.82rem; }
+.wiki-page .wiki-dialog-dismiss { justify-self: end; background: #392d51; color: #efe7ff; }
+.wiki-document-list li > svg { flex: none; }
+.wiki-document-list li > button { margin-inline-start: auto; flex: none; }
+.wiki-document-field { display: grid; gap: 0.35rem; min-width: 0; }
+.wiki-document-field input, .wiki-document-field select { width: 100%; min-width: 0; }
+.wiki-upload-dialog .wiki-document-error { color: #ffb1b8; }
+.wiki-preview-dialog { width: min(48rem, calc(100vw - 2rem)); }
+.wiki-preview-dialog h2 { overflow-wrap: anywhere; min-width: 0; }
+.wiki-preview-dialog header button { flex: none; }
+.wiki-preview-dialog pre {
+  margin: 0.8rem 0 0;
+  padding: 0.85rem;
+  max-height: 60vh;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  background: #191322;
+  border: 1px solid #4e425e;
+  border-radius: 0.55rem;
+}
+
+@media (min-width: 681px) and (max-height: 740px) {
+  .wiki-topbar { min-height: 3.25rem; padding-block: 0.4rem; }
+  .wiki-chat-header { padding-block: 0.55rem; }
+  .wiki-sidebar { padding-block: 0.75rem; }
+  .wiki-sidebar-caption { margin-bottom: 0.5rem; }
+  .wiki-folder-button { padding-block: 0.31rem; }
+  .wiki-thread { padding-block: 0.65rem; }
+  .wiki-user-message { margin-bottom: 0.65rem; padding-block: 0.45rem; }
+  .wiki-cover img { max-height: 10rem; object-fit: cover; }
+  .wiki-composer-area { padding-block: 0.35rem; }
+}
+
+@media (max-width: 680px) {
+  .wiki-page { padding: 0; }
+  .wiki-shell { border: 0; border-radius: 0; height: 100dvh; min-height: 26rem; grid-template: auto auto minmax(0, 1fr) / minmax(0, 1fr); }
+  .wiki-topbar { grid-row: 1; min-height: 3.6rem; padding: 0.5rem 0.75rem; }
+  .wiki-top-actions { gap: 0.35rem; }
+  .wiki-page .wiki-mobile-toggle { display: inline-grid; }
+  .wiki-preview-tag { display: none; }
+  .wiki-sidebar { grid-row: 2; display: none; max-height: 35dvh; border-right: 0; border-bottom: 1px solid var(--wiki-line); padding: 0.8rem; }
+  .wiki-sidebar-open { display: flex; }
+  .wiki-chat { grid-row: 3; }
+  .wiki-chat-header { padding-block: 0.65rem; }
+  .wiki-cover img { min-height: 8rem; object-fit: cover; }
+}

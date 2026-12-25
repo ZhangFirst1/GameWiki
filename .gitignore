@@ -1,3 +1,5 @@
 /backend/target/
+/backend/storage/
+/storage/
 /frontend/node_modules/
 /frontend/dist/

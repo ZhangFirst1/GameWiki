@@ -1,14 +1,17 @@
 import react from '@vitejs/plugin-react';
-import { defineConfig } from 'vite';
+import { defineConfig, loadEnv } from 'vite';
 
-export default defineConfig({
+// Vite 开发服务器仅监听本机的 127.0.0.1:5173。
+export default defineConfig(({ mode }) => ({
   plugins: [react()],
   server: {
     host: '127.0.0.1',
     port: 5173,
+    // 端口占用时直接报错，避免开发地址悄悄变化。
     strictPort: true,
     proxy: {
-      '/api': 'http://127.0.0.1:3000',
+      // 保留 /api 路径并转发给 Axum；这项配置不会随生产构建发布。
+      '/api': `http://127.0.0.1:${loadEnv(mode, '.', 'GAMEWIKI_').GAMEWIKI_API_PORT || '3000'}`,
     },
   },
-});
+}));
