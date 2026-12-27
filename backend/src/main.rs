@@ -29,8 +29,11 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
             "请设置 PostgreSQL DATABASE_URL",
         )
     })?;
+
+    let host = std::env::var("GAMEWIKI_API_HOST").unwrap_or_else(|_| "127.0.0.1".into());
     let port = std::env::var("GAMEWIKI_API_PORT").unwrap_or_else(|_| "3000".into());
-    let listener = TcpListener::bind(format!("127.0.0.1:{port}")).await?;
+    let listener = TcpListener::bind(format!("{host}:{port}")).await?;
+
     // 可复用的数据库连接池
     let pool = PgPoolOptions::new()
         .max_connections(5)
@@ -42,6 +45,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     // sqlx::migrate!() 在编译时嵌入 backend/migrations/ 下的迁移
     // .run(&pool).await 在启动时连接目标数据库并执行尚未应用的迁移
     sqlx::migrate!().run(&pool).await?;
+
     let storage_dir = std::env::var_os("GAMEWIKI_STORAGE_DIR")
         .map(PathBuf::from)
         .unwrap_or_else(|| PathBuf::from("storage/documents"));

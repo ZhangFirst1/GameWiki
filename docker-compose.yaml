@@ -1,0 +1,55 @@
+# 定义了 postgres、backend 和 nginx 三个服务
+services:
+  # 声明名为 postgres 的服务。同一个 Compose 网络里的其他容器可以用 postgres 作为主机名访问
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: postgres
+      # 读取宿主机环境或项目 .env 中的密码，再传给容器 必须存在且非空
+      POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}"
+      GAMEWIKI_DB_PASSWORD: "${GAMEWIKI_DB_PASSWORD:?set GAMEWIKI_DB_PASSWORD}"
+    # PostgreSQL 容器需要挂载的内容
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./deploy/postgres/01-create-gamewiki.sh:/docker-entrypoint-initdb.d/01-create-gamewiki.sh:ro
+    # 定义 Docker 如何判断 PostgreSQL 是否就绪
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - >-
+          PGPASSWORD="$$GAMEWIKI_DB_PASSWORD"
+          psql -X -h 127.0.0.1 -U gamewiki -d gamewiki
+          -v ON_ERROR_STOP=1 -c 'SELECT 1' >/dev/null
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  backend:
+    # 指定如何构建后端镜像
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    environment:
+      GAMEWIKI_API_HOST: "0.0.0.0"
+      GAMEWIKI_API_PORT: "3000"
+      GAMEWIKI_STORAGE_DIR: /data/documents
+      DATABASE_URL: "postgresql://gamewiki:${GAMEWIKI_DB_PASSWORD:?set GAMEWIKI_DB_PASSWORD}@postgres:5432/gamewiki"
+    volumes:
+      - document_data:/data/documents
+    # 等postgre通过检查后 才可以启动后端
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  nginx:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+    ports:
+      - "127.0.0.1:8080:80"
+    depends_on:
+      - backend
+
+volumes:
+  postgres_data:
+  document_data:

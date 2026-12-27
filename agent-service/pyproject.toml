@@ -1,0 +1,21 @@
+[project]
+name = "gamewiki-agent"
+version = "0.1.0"
+requires-python = ">=3.11"
+dependencies = [
+    "httpx>=0.28,<1",
+    "langchain>=1,<2",
+    "langchain-core>=1,<2",
+    "langchain-openai>=1,<2",
+    "langgraph>=1,<2",
+    "langsmith>=0.4,<1",
+    "openai>=2,<3",
+    "pydantic>=2,<3",
+]
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.package-data]
+gamewiki_agent = ["prompts/*.md"]
