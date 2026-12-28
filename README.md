@@ -1,6 +1,6 @@
 # GameWiki
 
-工作台和 `/#manage` 管理页通过 Axum 读取同一份 PostgreSQL 数据。知识库可以增删改查；两个页面都可以上传 UTF-8 的 `.md` / `.txt` 文件并预览原文。文件本体保存到本地，PostgreSQL 只保存文档元数据。AI 对话仍是演示。
+工作台和 `/#manage` 管理页通过 Axum 读取同一份 PostgreSQL 数据。知识库可以增删改查；两个页面都可以上传 UTF-8 的 `.md` / `.txt` 文件并预览原文。文件本体保存到本地，PostgreSQL 只保存文档元数据。工作台的问答还需要单独启动 Python Agent，见下方。
 
 ## 本地启动
 
@@ -54,4 +54,29 @@ pnpm.cmd dev
 
 可以在浏览器开发者工具的 Network 面板观察请求。实现和验收流程见 [PostgreSQL 持久化与文档列表](doc/steps/06%20-%20PostgreSQL持久化与文档列表.md)。
 
-`pnpm.cmd build` 会执行 TypeScript 类型检查并输出静态文件到 `frontend/dist/`。Vite 的代理只用于本地开发，生产环境的 `/api` 转发不在本阶段范围内。
+`pnpm.cmd build` 会执行 TypeScript 类型检查并输出静态文件到 `frontend/dist/`。Vite 的代理只用于本地开发；Docker 部署由 Nginx 转发 API。
+
+## 本地网页问答
+
+在后端和前端以默认端口运行时，在第三个 PowerShell 终端启动 Agent：
+
+```powershell
+cd agent-service
+python -m uv sync --locked --python 3.13
+$env:GAMEWIKI_API_BASE_URL = 'http://127.0.0.1:3000'
+python -m uv run --locked --python 3.13 --env-file .env python -m uvicorn gamewiki_agent.web:app --host 127.0.0.1 --port 8000
+```
+
+`agent-service/.env` 需要配置 `GAMEWIKI_MODEL` 和对应的模型密钥：默认使用 `OPENAI_API_KEY`；使用 DeepSeek 时设置 `GAMEWIKI_MODEL_PROVIDER=deepseek` 并填写 `DEEPSEEK_API_KEY`。浏览器访问 <http://127.0.0.1:5173>，由 Vite 将 `/api/chat` 转发给 Agent。Agent 根据问题选库，回答附带可点开的原文引用。每次提问独立执行，页面刷新不保留消息。实现与验收见 [11 - 网页单轮问答与来源引用](doc/steps/11%20-%20网页单轮问答与来源引用.md)。
+
+## Docker Compose 网页问答
+
+在项目根目录将 `.env.example` 复制为 `.env` 并填写两个数据库密码。Agent 继续使用已有的 `agent-service/.env`；Compose 会将其 Rust API 地址覆盖为 `http://backend:3000`。新建 Docker 数据卷不会导入本机已有的知识库和文件。
+
+```powershell
+docker compose config --quiet
+docker compose up -d --build
+docker compose ps
+```
+
+访问 <http://127.0.0.1:8080/>。首次启动后，在 `/#manage` 创建知识库并上传 `agent-service/tests/fixtures/` 中的样例，再回工作台提问。配置细节和验收见 [13 - Docker Compose 接入 Agent 问答](doc/steps/13%20-%20Docker%20Compose接入Agent问答.md)。

@@ -20,11 +20,14 @@ class Preview(BaseModel):
     content: str
 
 
-class Source(BaseModel):
+class Citation(BaseModel):
     number: int
     game_id: int
     document_id: int
     original_name: str
+
+
+class Source(Citation):
     preview_url: str
     content: str
 
@@ -49,11 +52,20 @@ class DraftAnswer(BaseModel):
     points: list[AnswerPoint]
 
 
+class Answer(BaseModel):
+    game_id: int
+    game_name: str
+    points: list[AnswerPoint]
+    citations: list[Citation]
+
+
 class Result(BaseModel):
     status: Literal["answered", "clarification", "insufficient", "error"]
     message: str
+    answer: Answer | None = None
 
 
+# LangGraph 各节点共享的状态结构
 class QuestionState(TypedDict):
     question: str
     games: NotRequired[list[Game]]

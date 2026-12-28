@@ -4,17 +4,20 @@ import os
 import unittest
 from pathlib import Path
 from types import SimpleNamespace
+from unittest.mock import patch
 
 import httpx
 from langchain_core.tracers.context import collect_runs
 from langchain_openai import ChatOpenAI
 
+from gamewiki_agent.config import Settings
 from gamewiki_agent.gamewiki_api import GameWikiApi
 from gamewiki_agent.graph import build_graph
 from gamewiki_agent.schemas import DocumentSelection, DraftAnswer, GameSelection
+from gamewiki_agent.service import create_model
 
 
-FIXTURES = Path(__file__).resolve().parents[2] / "storage" / "rag-fixtures"
+FIXTURES = Path(__file__).resolve().parent / "fixtures"
 GAME_FILES = {
     "星际拓荒": ("星际拓荒-沙漏双星与无日之城.md", "星际拓荒-深巨星旋风与海流.md"),
     "缺氧": ("缺氧-开局供氧与电解水.md", "缺氧-碳素脱离器与污水处理.md"),
@@ -136,6 +139,17 @@ class QuestionGraphTest(unittest.TestCase):
         self.assertIn("氢气 [1]", result.message)
         self.assertIn("病菌 [2]", result.message)
         self.assertEqual([source["original_name"] for source in inputs[DraftAnswer]["sources"]], list(names))
+        self.assertIsNotNone(result.answer)
+        self.assertEqual((result.answer.game_id, result.answer.game_name), (self.games["缺氧"], "缺氧"))
+        self.assertEqual([point.source_ids for point in result.answer.points], [[1], [2]])
+        self.assertEqual(
+            [citation.model_dump() for citation in result.answer.citations],
+            [
+                {"number": number, "game_id": self.games["缺氧"],
+                 "document_id": self.docs[name], "original_name": name}
+                for number, name in enumerate(names, start=1)
+            ],
+        )
 
     def test_clarification_and_irrelevant_documents_do_not_fetch_previews(self):
         result, paths, _ = self.ask("怎么供氧？")
@@ -214,3 +228,56 @@ class QuestionGraphTest(unittest.TestCase):
         self.assertIn("逆时针旋风 [1]", state["result"].message)
         run_names = {run.name for run in traces.traced_runs}
         self.assertIn("gamewiki-ask", run_names)
+
+    def test_deepseek_uses_named_tool_output_in_all_three_nodes(self):
+        game_id = self.games["星际拓荒"]
+        name = GAME_FILES["星际拓荒"][1]
+        replies = {
+            "GameSelection": {"status": "selected", "game_id": game_id, "clarification_question": None},
+            "DocumentSelection": {"document_ids": [self.docs[name]]},
+            "DraftAnswer": {"status": "answered", "points": [{"text": "寻找逆时针旋风", "source_ids": [1]}]},
+        }
+        calls = []
+
+        def respond(request):
+            payload = json.loads(request.content)
+            self.assertEqual(request.url.host, "api.deepseek.com")
+            self.assertEqual(request.url.path, "/chat/completions")
+            self.assertEqual(request.headers["Authorization"], "Bearer deepseek-test-key")
+            self.assertEqual(payload["thinking"], {"type": "disabled"})
+            self.assertNotIn("response_format", payload)
+            self.assertNotIn("parallel_tool_calls", payload)
+            tool = payload["tool_choice"]["function"]["name"]
+            self.assertEqual([x["function"]["name"] for x in payload["tools"]], [tool])
+            calls.append(tool)
+            return httpx.Response(200, json={
+                "id": "chatcmpl-deepseek-fixture", "object": "chat.completion",
+                "created": 0, "model": "deepseek-flash",
+                "choices": [{
+                    "index": 0, "finish_reason": "tool_calls",
+                    "message": {"role": "assistant", "content": None, "tool_calls": [{
+                        "type": "function", "id": "call_fixture",
+                        "function": {"name": tool, "arguments": json.dumps(replies[tool])},
+                    }]},
+                }],
+            })
+
+        transport = httpx.MockTransport(respond)
+        async_client = httpx.AsyncClient(transport=transport, trust_env=False)
+        self.addCleanup(lambda: asyncio.run(async_client.aclose()))
+        with (
+            httpx.Client(transport=transport) as llm_client,
+            httpx.Client(base_url="http://gamewiki.test",
+                         transport=httpx.MockTransport(self.mock_http)) as wiki_client,
+            patch("gamewiki_agent.service.ChatOpenAI", side_effect=lambda **options: ChatOpenAI(
+                **options, http_client=llm_client, http_async_client=async_client,
+            )),
+        ):
+            settings = Settings("http://gamewiki.test", "deepseek-flash", "deepseek", "deepseek-test-key")
+            model = create_model(settings)
+            state = build_graph(GameWikiApi(wiki_client), model, use_tool_output=True).invoke(
+                {"question": "怎么穿过深巨星的海流？"},
+            )
+        self.assertEqual(calls, list(replies))
+        self.assertEqual(state["result"].status, "answered")
+        self.assertIn("逆时针旋风 [1]", state["result"].message)

@@ -1,4 +1,4 @@
-# 定义了 postgres、backend 和 nginx 三个服务
+# PostgreSQL、Axum、Python Agent 与 Nginx 共用 Compose 网络。
 services:
   # 声明名为 postgres 的服务。同一个 Compose 网络里的其他容器可以用 postgres 作为主机名访问
   postgres:
@@ -40,6 +40,24 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+
+  agent:
+    build:
+      context: .
+      dockerfile: agent-service/Dockerfile
+    env_file:
+      - ./agent-service/.env
+    environment:
+      # 容器内的 127.0.0.1 指向 Agent 自己，通过服务名访问 Rust。
+      GAMEWIKI_API_BASE_URL: http://backend:3000
+    depends_on:
+      - backend
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/openapi.json', timeout=2).close()"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 10s
 
   nginx:
     build:

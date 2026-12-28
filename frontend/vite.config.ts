@@ -10,6 +10,8 @@ export default defineConfig(({ mode }) => ({
     // 端口占用时直接报错，避免开发地址悄悄变化。
     strictPort: true,
     proxy: {
+      // 聊天走 Python；精确匹配并放在通用 /api 之前。
+      '^/api/chat(?:\\?|$)': `http://127.0.0.1:${loadEnv(mode, '.', 'GAMEWIKI_').GAMEWIKI_AGENT_PORT || '8000'}`,
       // 保留 /api 路径并转发给 Axum；这项配置不会随生产构建发布。
       '/api': `http://127.0.0.1:${loadEnv(mode, '.', 'GAMEWIKI_').GAMEWIKI_API_PORT || '3000'}`,
     },

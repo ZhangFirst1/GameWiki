@@ -197,17 +197,13 @@
 .wiki-reply-heading > span:last-child { color: var(--wiki-muted); font-size: 0.72rem; }
 .wiki-bot-icon { width: 1.8rem; height: 1.8rem; border-radius: 0.5rem; }
 .wiki-bot-icon svg { width: 1rem; }
-.wiki-demo-steps {
-  list-style: none;
-  margin: 0 0 0.85rem;
-  padding: 0.6rem 0.8rem;
+.wiki-turn { margin-block-end: 1.4rem; overflow-wrap: anywhere; }
+.wiki-turn .wiki-reply {
+  padding: 0.8rem 1rem;
   border: 1px solid var(--wiki-line);
   border-radius: 0.65rem;
-  color: #d9d7e3;
   background: #22222b;
 }
-.wiki-demo-steps li { display: flex; align-items: center; gap: 0.55rem; padding-block: 0.14rem; font-size: 0.82rem; }
-.wiki-demo-steps svg { width: 0.98rem; color: #73d5ad; }
 .wiki-cover { margin: 0 0 0.75rem; position: relative; overflow: hidden; border-radius: 0.75rem; border: 1px solid #48424c; }
 .wiki-cover img { display: block; width: 100%; height: auto; }
 .wiki-cover figcaption {
@@ -220,11 +216,12 @@
   background: #17141de8;
   font-size: 0.69rem;
 }
-.wiki-reply h3 { font-size: 1.12rem; }
-.wiki-reply h3 span { color: #c2bacd; font-weight: 500; }
 .wiki-answer { margin: 0.4rem 0 0.7rem; font-size: 0.88rem; color: #dad7e5; }
+.wiki-answer-points { padding-inline-start: 1.15rem; }
+.wiki-answer-points li + li { margin-block-start: 0.35rem; }
+.wiki-chat-error { color: #ffb1b8; }
 .wiki-citations { display: flex; gap: 0.5rem; flex-wrap: wrap; }
-.wiki-citations span { display: flex; align-items: center; gap: 0.3rem; padding: 0.17rem 0.5rem; border-radius: 1rem; background: #2c2b36; color: #d7d2e3; font-size: 0.72rem; }
+.wiki-page .wiki-citations button { display: inline-flex; align-items: center; gap: 0.3rem; text-align: start; max-width: 100%; }
 .wiki-citations svg { width: 0.75rem; height: 0.75rem; }
 
 .wiki-composer-area { padding: 0.6rem clamp(1rem, 3vw, 2rem); border-top: 1px solid var(--wiki-line); background: #1a1922; }
@@ -242,7 +239,7 @@
   border-radius: 0.72rem;
 }
 .wiki-composer:focus-within { border-color: var(--wiki-purple); }
-.wiki-composer input { flex: 1; border: 0; padding: 0.5rem; outline: none; background: transparent; color: var(--wiki-text); font-size: 0.88rem; }
+.wiki-composer input { flex: 1; min-width: 0; border: 0; padding: 0.5rem; outline: none; background: transparent; color: var(--wiki-text); font-size: 0.88rem; }
 .wiki-composer input::placeholder { color: var(--wiki-muted); }
 .wiki-page .wiki-icon-button, .wiki-page .wiki-send {
   display: inline-grid;

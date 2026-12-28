@@ -2,12 +2,10 @@ import argparse
 import sys
 
 import httpx
-from langchain.chat_models import init_chat_model
 from langchain_core.tracers.langchain import wait_for_all_tracers
 
 from .config import Settings
-from .gamewiki_api import GameWikiApi
-from .graph import build_graph
+from .service import question_service
 
 
 def main() -> int:
@@ -23,21 +21,14 @@ def main() -> int:
 
     try:
         settings = Settings.from_environment()
-        model = init_chat_model(
-            settings.model_name, model_provider="openai", timeout=30, max_retries=1,
-        )
-        with httpx.Client(base_url=settings.api_base_url, timeout=10, trust_env=False) as client:
-            graph = build_graph(GameWikiApi(client), model)
-            state = graph.invoke(
-                {"question": question}, {"run_name": "gamewiki-ask", "tags": ["step-09"]},
-            )
+        with question_service(settings, tag="step-09") as ask_question:
+            result = ask_question(question)
     except (ValueError, httpx.InvalidURL) as error:
         print(f"配置无效：{error}", file=sys.stderr)
         return 2
     finally:
         wait_for_all_tracers()
 
-    result = state["result"]
     if result.status == "error":
         print(result.message, file=sys.stderr)
         return 1

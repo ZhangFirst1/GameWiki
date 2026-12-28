@@ -1,7 +1,8 @@
-# GameWiki Agent 项目目标与技术栈（V0.1）
+# GameWiki Agent 项目目标与技术栈（V0.2）
 
-> 项目立项与学习路线记录｜2026-12-24  
-> 状态：方案已初步确定，尚未开始项目实现。
+> 项目立项与学习路线记录｜2026-12-24，更新于 2026-12-28
+>
+> 状态：已实现基础知识库、文档上传与预览、网页单轮问答；下一步是按需读取 Markdown 章节。
 
 ## 1. 项目背景与总体目标
 
@@ -22,7 +23,7 @@ GameWiki Agent 是一个面向游戏资料的知识库管理与智能助手系�
 | 部分 | 项目形态 | 主要目标 |
 | --- | --- | --- |
 | 第一部分 | GameWiki 游戏知识库管理系统 | 完成传统前后端、文档管理、数据库、中间件、构建部署及运维 |
-| 第二部分 | GameWiki Agent 智能助手 | 在已有系统上加入 RAG、LLM、工具调用、工作流、状态管理和评估 |
+| 第二部分 | GameWiki Agent 智能助手 | 在已有系统上加入渐进式文档阅读、LLM、工具调用、工作流、状态管理和评估 |
 
 先做第一部分，形成可独立运行的知识库管理网站，再做第二部分。第一部分不依赖大模型或 Agent。每项技术按照“先理解业务问题，再引入解决问题的组件”的顺序学习，不追求一次性引入所有技术。
 
@@ -101,15 +102,15 @@ flowchart TD
 | 7 | K8s + Helm | 应用可部署、配置可切换、健康检查和版本更新可用 |
 | 8 | CI/CD 与监控 | 自动测试/构建/发布；基础指标、日志及故障排查可用 |
 
-## 3. 第二部分：Agent 与 RAG
+## 3. 第二部分：Agent 与渐进式文档阅读
 
 ### 3.1 核心目标
 
 在第一部分的知识库、业务 API、存储及部署环境之上，增加：
 
 1. 游戏文档智能问答，支持来源引用。
-2. 通过 RAG 检索知识片段，不依赖大模型凭空回答私有文档内容。
-3. Agent 动态选择工具，实现复杂、多轮文档检索与总结。
+2. 逐步查看知识库、文档目录和相关章节，仅根据实际读到的原文作答。
+3. 后续按需引入工具调用和有限次补读，支持跨文档查询与总结。
 4. 通过工具安全地创建、修改、整理文档，支持变更预览、人工确认和版本恢复。
 5. 持久化工作流状态、流式反馈执行进度，并通过 LangSmith 调试与评估。
 
@@ -120,77 +121,50 @@ flowchart TD
 | 开发语言 | Python | Agent、知识检索与文档处理 |
 | Agent 服务接口 | FastAPI | 内部 HTTP API、SSE 事件流；不重复实现业务 CRUD |
 | Python 工程 | uv、Pydantic、Uvicorn、httpx | 依赖管理、数据校验、ASGI 运行、内部 HTTP 调用 |
-| 模型与工具组件 | LangChain | Chat Model、Message、Prompt、Tool、Embedding、Retriever |
+| 模型与工具组件 | LangChain | Chat Model、Message、Prompt、Tool、结构化输出 |
 | 工作流 | LangGraph StateGraph | State、Node、Edge、条件分支、循环、Checkpoint、Interrupt |
 | 调试与评估 | LangSmith | Trace、工具调用记录、延迟、Token、测试集与评估 |
 | 生成模型 | GPT API、DeepSeek API | 意图识别、工具选择、总结与回答 |
-| 向量模型 | OpenAI Embedding API（初定 text-embedding-3-small） | 文档与问题向量化 |
-| 检索 | PostgreSQL + pgvector | 复用数据库，保存 Chunk 向量并进行近邻查询 |
-| 文档处理 | Python、LangChain Document Loader / Text Splitter | 文档解析、切分、元数据提取 |
+| 文档读取 | Rust 业务 API、Markdown 标题层级 | 列出文档、查看章节目录、按需读取章节；短文档可读全文 |
+| 文档搜索（按需） | PostgreSQL 元数据查询或关键词搜索 | 文档目录过大或标题不足以定位资料时，缩小候选范围 |
 | 工具 | LangChain Function Calling、MCP | 安全查询与操作文档，原生 Tool 优先，随后接入 MCP |
 | 工作流持久化 | LangGraph PostgreSQL Checkpointer | 会话工作状态、中断、恢复 |
 | 审核 | 确定性 ToolCallReviewer、Human-in-the-loop | 参数、权限、风险与写操作审批 |
 | 流式通信 | SSE | 模型 Token、工具执行进度、审批与任务完成事件 |
 
-模型全部通过外部 API 调用；V1 不下载模型权重、不部署 vLLM、不要求 GPU。GPT 与 DeepSeek 通过配置选择，可在同一评测集对比；具体模型 ID、API 参数及配额在实施时确认。Embedding 配置独立于生成模型，切换 GPT 或 DeepSeek 无需重建向量索引。
+模型全部通过外部 API 调用；V1 不下载模型权重、不部署 vLLM、不要求 GPU。GPT 与 DeepSeek 通过配置选择，可在同一评测集对比；具体模型 ID、API 参数及配额在实施时确认。V1 不调用 Embedding API，也不维护向量索引。
 
-### 3.3 普通 RAG 是 V1 的知识检索方案
+### 3.3 V1 方案：渐进式查文档
 
-先独立实现普通 RAG，再将 Retriever 注册为 LangGraph Tool，扩展为 Agentic RAG。LLM Wiki + grep 明确推迟，不作为第一版必选功能。
+渐进式披露指先给模型看目录，再让它读取与问题相关的正文。当前工作流已经能按问题选游戏、按文件名选文档，再读取全文并回答；每次最多选两篇，原文合计超过 30,000 字符会报错。章节级阅读尚未实现，是下一步的目标。
 
-**离线索引：**
+1. **选知识库。** 根据问题从可访问的游戏知识库中选出目标；不能确定时不随意选库。
+2. **选文档。** 通过 Rust API 列出当前库的文档，优先使用文件名定位；如果实测容易选错，再补摘要或关键词筛选。
+3. **按需读正文。** 短文档在阅读预算内可直接读全文。长 Markdown 先查看标题层级，再读取选中的章节；没有标题的 Markdown 或 TXT 不伪造目录，超出预算又无法定位时说明限制。
+4. **回答并引用。** 回答只引用本次实际读取的来源，保留文档 ID、章节标题（如有）和原文预览入口。找不到足够证据时明确说明；后续需要补读时，限制读取次数和上下文大小。
 
-```mermaid
-flowchart LR
-    A["上传/更新文档"] --> B["Rust 保存文档版本"]
-    B --> C["Kafka 索引事件"]
-    C --> D["Document Worker 解析"]
-    D --> E["文本切分"]
-    E --> F["Embedding API"]
-    F --> G["pgvector 写入索引"]
-```
+例如，问「缺氧前期什么时候该上电解器？」时，先选「缺氧」库，再找到供氧文档。对较长的文档，可以先查看「前期供氧」「电解器启用条件」等标题，再读相关小节，不必把整篇攻略交给模型。
 
-**在线查询：**
-
-```mermaid
-flowchart LR
-    A["用户问题"] --> B["Query Embedding"]
-    B --> C["权限和元数据过滤 + 向量检索"]
-    C --> D["Top-K 文档片段"]
-    D --> E["Context / Prompt"]
-    E --> F["GPT 或 DeepSeek"]
-    F --> G["带文档来源的回答"]
-```
-
-RAG 初始参数（实验起点，不是最终最优值）：
-
-- 先支持 Markdown / TXT；PDF、Word 等随后扩展。
-- 使用 RecursiveCharacterTextSplitter，可先试 400–600 Token 块及适当重叠；以实际 Token 计量、模型限制和检索结果校准。
-- 先取 Top-5，可配置；初期不使用 Reranker。
-- 文档和 Query 使用相同的 Embedding 模型与兼容配置；索引记录模型及维度。
-- Chunk 保存 document_id、document_version、chunk_id、game/knowledge_base_id、章节、文本和来源等信息。剧透等级作为可选元数据。
-- 文件更新后异步重建受影响版本的索引；删除/失效版本应及时从默认检索范围排除。
-- 回答引用真实检索记录，将来源链接映射到可访问的文档版本；证据不足时明确说明。
+V1 保留四容器部署，不引入向量数据库、Embedding 服务或问答索引流水线。上传内容可通过已有业务 API 读取，不需要等待向量索引。主要代价是文档标题不清楚时可能漏选，多次阅读决策也会增加延迟。先用测试区分问题出在选库、选文档、选章节还是资料本身缺失，再决定是否加关键词搜索；只有语义匹配确实成为瓶颈时，才评估向量检索。
 
 ### 3.4 Agent 典型工作流
 
 | 工作流 | 执行逻辑 |
 | --- | --- |
-| 简单问答 | 固定检索 → 上下文构建 → LLM 回答 → 引用 |
+| 简单问答 | 选择知识库与文档 → 按预算读取短文档或相关章节 → LLM 回答 → 校验引用 |
 | 复杂任务 | 模型决策 → 工具选择 → 审核 → 工具执行 → 更新状态 → 继续决策或结束 |
-| 文档操作 | 查询与阅读 → 生成修改方案 → 展示预览/Diff → 用户确认 → Rust API 写入新版本 → 异步重索引 |
+| 文档操作 | 查询与阅读 → 生成修改方案 → 展示预览/Diff → 用户确认 → Rust API 写入新版本 |
 
-初期单 Agent，直接使用 LangGraph StateGraph 学习 Node、Edge 和循环，不强求多 Agent 协作。工具调用事件与模型输出通过 SSE 返回给前端。
+初期采用单 Agent 和固定的 LangGraph StateGraph，先验证只读问答，再按需增加循环和工具选择，不强求多 Agent 协作。当前网页是单轮请求，SSE 工具事件与模型输出是后续扩展。
 
 ### 3.5 Agent 轻量级分层架构
 
 ```text
 agent-service/
-├── domain/             # 领域对象：文档、检索结果、修改方案、审核决策
+├── domain/             # 领域对象：文档、章节、阅读来源、修改方案、审核决策
 ├── app/                # AgentService、Graph、State、Nodes、Router、Context Builder
 ├── adapters/
-│   ├── models/         # GPT、DeepSeek、Embedding 接入
-│   ├── retrieval/      # pgvector Retriever
+│   ├── models/         # GPT、DeepSeek 接入
 │   ├── tools/          # Rust API Tool、MCP Client
 │   └── stores/         # Checkpointer 等持久化实现
 ├── api/                # FastAPI 请求入口与 SSE
@@ -207,7 +181,7 @@ agent-service/
 
 | 工具类型 | 示例 | 处理方式 |
 | --- | --- | --- |
-| 只读 | search_documents、read_document、list_documents、get_versions | 检查合法参数和资源访问权限后自动执行，无须逐次人工点击 |
+| 只读 | list_documents、list_sections、read_document、read_section、get_versions | 检查合法参数和资源访问权限后自动执行，无须逐次人工点击 |
 | 写入 | create_document、update_document、move_document、restore_version | 根据风险展示预览或 Diff，必要时中断并等待用户确认 |
 | 高风险 | delete_document、batch_delete | 明确人工确认；优先软删除、限制批量操作 |
 
@@ -219,15 +193,15 @@ Reviewer 初期采用程序规则，不需要另设一个 LLM 审核模型。模
 
 | 次序 | 目标 | 验收标准 |
 | --- | --- | --- |
-| 1 | 普通 RAG | 上传/索引文档后能检索相关片段，输出可核对的文档引用 |
-| 2 | FastAPI + 消息与模型 | Rust 可调用 Agent 服务；GPT、DeepSeek 可通过配置切换 |
-| 3 | LangGraph Agent | 能够自主选择检索/阅读工具，多轮决策并终止 |
+| 1 | 单轮问答基线 | 网页通过 FastAPI 提问，Agent 选库、选文档、读全文并输出可核对的引用；支持配置模型供应商 |
+| 2 | Markdown 章节按需阅读 | 长文档先看标题再读选中章节，短文档可读全文；来源可核对，证据不足时明确说明 |
+| 3 | LangGraph 阅读工具 | 在确有需要时补读其他章节或文档，并在调用与上下文预算内结束 |
 | 4 | SSE 与会话 | 前端可见流式文本和工具事件；会话与工作流状态可持久化 |
 | 5 | 文档工具、审核、MCP | 用户批准后才执行需要确认的文档操作，可恢复中断任务 |
 | 6 | LangSmith 与评估 | 可追踪调用链；有独立测试集衡量检索、回答、工具和安全能力 |
-| 7 | 工程集成 | 文档更新触发 Kafka 重索引；Agent 接入既有 Docker/K8s/Helm/CI/CD 体系 |
+| 7 | 工程集成 | 在现有 Compose 上验证上传、问答和引用；按部署进度接入 K8s/Helm/CI/CD |
 
-RAG 可用 Recall@K、MRR、NDCG 等检索指标评估；Agent 可用任务成功率、答案正确率、引用准确率、证据支持率、工具调用准确率、延迟及 API 消耗评估。测试集包括正常问答、跨文档问答、资料不足、剧透要求及无权限操作。
+先用「缺氧」「星际拓荒」样例测试正文才有答案、需要跨文档阅读、库中没有答案等场景。记录正确资料是否被选中、答案是否有原文支持、引用是否可核对，以及模型调用次数、延迟和 Token 消耗。后续随功能加入再覆盖剧透要求和无权限操作。
 
 ## 4. 系统服务分工与数据边界
 
@@ -235,11 +209,11 @@ RAG 可用 Recall@K、MRR、NDCG 等检索指标评估；Agent 可用任务成�
 | --- | --- |
 | Frontend（React） | 知识库管理界面、文档预览、Agent 对话与审批界面 |
 | Backend（Rust + Axum） | 对外业务入口、鉴权、CRUD、文件和版本管理、任务、审批与审计 |
-| Document Worker（Python） | 第一部分做文档处理；第二部分扩展 Kafka 消费、切分、Embedding、索引更新 |
-| Agent Service（Python + FastAPI） | 组织 RAG 和 LangGraph 工作流、调用模型及工具、流式返回 |
+| Document Worker（Python，后续引入） | 通过 Kafka 处理文件解析、重复检查、预览生成等异步任务；不是 V1 问答的依赖 |
+| Agent Service（Python + FastAPI） | 组织 LangGraph 工作流，通过 Rust API 按需读取文档，调用模型并返回带引用的回答；后续支持流式返回 |
 | MCP Server（按需独立或集成） | 标准化暴露文档操作能力，内部调用已有 Rust 业务 API |
 
-Rust 是业务事实和权限的权威入口，Python 不再重复构建用户、文档 CRUD 系统。可共享 PostgreSQL 基础设施，但业务表、向量索引和 Checkpoint 的访问职责应区分；Rust 管理用户可见的任务与对话记录，LangGraph 保存执行状态。文档异步任务走 Kafka，普通问答走 HTTP/SSE，不强制每个请求走消息队列。
+Rust 是业务事实和权限的权威入口，Python Agent 通过业务 API 访问文档，不直接查询业务表或重复实现 CRUD。后续持久化时，Rust 管理用户可见的任务与对话记录，LangGraph 保存执行状态。当前问答走 HTTP，后续可用 SSE；Kafka 仅用于需要异步处理的文档任务。
 
 ## 5. 项目目录（目标形态）
 
@@ -267,29 +241,18 @@ gamewiki/
 
 | 技术/功能 | 当前决策 |
 | --- | --- |
-| LLM Wiki + grep | 明确推迟，V1 使用传统 RAG |
-| Reranker、混合检索、Query Rewrite | 基础向量检索完成后根据评估引入 |
+| Embedding、pgvector、向量 RAG | 不纳入 V1；只有目录、元数据和关键词不足以覆盖真实问题时才评估 |
+| LLM Wiki + grep | 暂不建设自动整理的 Wiki；V1 按目录和章节直接读取已有文档 |
+| Reranker、混合检索、Query Rewrite | 不预设实现顺序，按评估中发现的召回、排序或问题表达瓶颈决定 |
 | Neo4j / GraphRAG、Elasticsearch、Milvus / Qdrant | 不作为 V1 前提 |
 | 自部署模型、vLLM / SGLang、轻量本地模型 | V1 全部使用模型 API |
 | 多 Agent、SFT / GRPO | 后续算法研究或扩展方向 |
 | Tailwind CSS、Zustand、TanStack Query 等 | 前端遇到明确需要时再采用 |
 | S3 兼容对象存储、Argo CD、gRPC、Loki、OpenTelemetry | 视部署与学习需求后续引入 |
 
-## 7. 当前开发起点
+## 7. 当前进度与下一步
 
-先建设第一部分的最小前后端系统，仅使用 React、TypeScript、Node.js、pnpm、Vite、Rust、Axum、Tokio、Serde；暂时用内存数据，不接入 PostgreSQL、Redis、Kafka 或 Agent。
+当前已有 React 工作台、Rust 知识库与文档 API、PostgreSQL 持久化和 Python 单轮问答。Docker Compose 通过 Nginx 提供网页和统一 API 入口，Agent 使用 Rust API 获取资料并调用配置好的外部模型。
 
-起始接口为示例，可在需求设计时调整：
-
-| HTTP 方法 | 路径 | 目的 |
-| --- | --- | --- |
-| GET | /api/health | 后端健康检查 |
-| GET | /api/games | 查询游戏知识库 |
-| POST | /api/games | 创建游戏知识库 |
-| PATCH | /api/games/{id} | 更新知识库 |
-| DELETE | /api/games/{id} | 删除或归档知识库 |
-
-先理解浏览器 → 前端请求 → Axum Router → Handler → 业务逻辑 → JSON 响应的全过程，再逐步接入数据库及其他基础设施。
-
-待明确事项：单机开发目录、具体游戏资料、模型 API 名称及凭据配置、部署环境与镜像仓库、文档大小及权限细节、检索参数和实际评估数据集。当前文档记录的是技术目标与选型，而不是已经完成的实现或经过验证的生产部署。
+下一步先确定 Markdown 章节目录与读取接口，再把章节选择接入现有 LangGraph 流程。用缺氧和星际拓荒样例验证长文档按需阅读、短文档问答不回退、引用仍可打开、资料不足时不编造。先记录这些用例的证据质量和调用成本，再决定是否扩展搜索。本文中的其他技术里程碑仍是后续目标，不代表已完成生产部署。
 
